@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+domains/cybersecurity/vectorstore/
+domains/functional_safety/vectorstore/
+*.faiss
+*.pkl

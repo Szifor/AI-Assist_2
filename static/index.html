@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rane Assist</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  /* ── TOKENS ─────────────────────────────────────────────── */
+  :root {
+    --bg-0:        #0d0f12;
+    --bg-1:        #13171d;
+    --bg-2:        #1a1f28;
+    --bg-3:        #222834;
+    --border:      #2a3040;
+    --border-hi:   #3a4558;
+    --amber:       #f0a500;
+    --amber-dim:   #c07c00;
+    --amber-glow:  rgba(240,165,0,0.12);
+    --text-0:      #e8edf5;
+    --text-1:      #9aaabb;
+    --text-2:      #5a6a7e;
+    --green:       #3dd68c;
+    --red:         #f0614f;
+    --blue:        #4d9fff;
+    --font-sans:   'IBM Plex Sans', sans-serif;
+    --font-mono:   'IBM Plex Mono', monospace;
+    --radius:      6px;
+    --shadow:      0 4px 24px rgba(0,0,0,0.5);
+  }
+
+  /* ── RESET ──────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg-0);
+    color: var(--text-0);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--amber); text-decoration: none; }
+
+  /* ── LAYOUT ─────────────────────────────────────────────── */
+  #shell {
+    display: grid;
+    grid-template-rows: 52px 1fr;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── TOPBAR ─────────────────────────────────────────────── */
+  #topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 24px;
+    background: var(--bg-1);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    z-index: 10;
+  }
+  #topbar .logo {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--amber);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  #topbar .logo::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.4; }
+  }
+  #topbar .company {
+    font-size: 11px;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+    border-left: 1px solid var(--border);
+    padding-left: 16px;
+  }
+  #status-badge {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    letter-spacing: 0.06em;
+    transition: all 0.3s;
+  }
+  #status-badge.online {
+    color: var(--green);
+    border-color: var(--green);
+    background: rgba(61,214,140,0.07);
+  }
+
+  /* ── TABS ───────────────────────────────────────────────── */
+  #main {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    overflow: hidden;
+  }
+
+  #sidebar {
+    background: var(--bg-1);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 16px 0;
+    gap: 2px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-1);
+    font-weight: 500;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--bg-2); color: var(--text-0); }
+  .nav-item.active {
+    color: var(--amber);
+    border-left-color: var(--amber);
+    background: var(--amber-glow);
+  }
+  .nav-item .nav-icon { font-size: 15px; }
+  .nav-section-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: var(--text-2);
+    padding: 12px 20px 4px;
+    text-transform: uppercase;
+  }
+  #sidebar-footer {
+    margin-top: auto;
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-2);
+    letter-spacing: 0.06em;
+    line-height: 1.8;
+  }
+
+  /* ── PANELS ─────────────────────────────────────────────── */
+  #content { overflow: hidden; display: flex; flex-direction: column; }
+  .panel { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+  .panel.active { display: flex; }
+
+  /* ── PANEL HEADER ───────────────────────────────────────── */
+  .panel-header {
+    padding: 16px 28px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-1);
+    flex-shrink: 0;
+  }
+  .panel-header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-0);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-header p {
+    font-size: 12px;
+    color: var(--text-2);
+    margin-top: 2px;
+    font-family: var(--font-mono);
+  }
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    letter-spacing: 0.06em;
+  }
+
+  /* ── CHAT PANEL ─────────────────────────────────────────── */
+  #chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .msg {
+    display: flex;
+    gap: 12px;
+    animation: fadeUp 0.2s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .msg-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    margin-top: 2px;
+  }
+  .msg.user .msg-avatar {
+    background: var(--bg-3);
+    border: 1px solid var(--border-hi);
+    color: var(--text-1);
+  }
+  .msg.assistant .msg-avatar {
+    background: var(--amber-glow);
+    border: 1px solid var(--amber-dim);
+    color: var(--amber);
+  }
+  .msg-body { flex: 1; min-width: 0; }
+  .msg-role {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-2);
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  .msg-content {
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--text-0);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .msg-meta {
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .grounded-badge {
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+  }
+  .grounded-badge.yes {
+    background: rgba(61,214,140,0.1);
+    border: 1px solid var(--green);
+    color: var(--green);
+  }
+  .grounded-badge.no {
+    background: rgba(240,97,79,0.1);
+    border: 1px solid var(--red);
+    color: var(--red);
+  }
+
+  #chat-input-area {
+    padding: 14px 28px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-1);
+    flex-shrink: 0;
+  }
+  .chat-controls {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .chat-controls label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-2);
+    letter-spacing: 0.06em;
+  }
+  #chat-domain {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    color: var(--text-0);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: var(--radius);
+    outline: none;
+    cursor: pointer;
+  }
+  #chat-domain:focus { border-color: var(--amber); }
+  .input-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  #chat-input {
+    flex: 1;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    color: var(--text-0);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    resize: none;
+    outline: none;
+    min-height: 42px;
+    max-height: 120px;
+    transition: border-color 0.15s;
+    scrollbar-width: thin;
+  }
+  #chat-input:focus { border-color: var(--amber); }
+  #chat-input::placeholder { color: var(--text-2); }
+
+  /* ── BUTTONS ────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--amber);
+    color: #0d0f12;
+  }
+  .btn-primary:hover:not(:disabled) { background: #ffc020; }
+  .btn-ghost {
+    background: var(--bg-3);
+    color: var(--text-1);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--bg-2);
+    border-color: var(--border-hi);
+    color: var(--text-0);
+  }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+  /* ── FORM PANEL (TARA/HARA) ─────────────────────────────── */
+  .form-panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .form-card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+  }
+  .form-card h2 {
+    font-size: 12px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text-1);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .form-card h2::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field + .field { margin-top: 14px; }
+  .field label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-1);
+  }
+  .field input, .field textarea {
+    background: var(--bg-0);
+    border: 1px solid var(--border);
+    color: var(--text-0);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    padding: 9px 12px;
+    border-radius: var(--radius);
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--amber); }
+  .field input::placeholder, .field textarea::placeholder { color: var(--text-2); }
+  .field textarea { resize: vertical; min-height: 130px; line-height: 1.6; }
+
+  /* ── PROGRESS ───────────────────────────────────────────── */
+  .progress-card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .progress-card.visible { display: flex; }
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .progress-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-0);
+    font-weight: 500;
+  }
+  .progress-counter {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-2);
+  }
+  .progress-bar-track {
+    height: 4px;
+    background: var(--bg-3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--amber);
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.4s ease;
+    box-shadow: 0 0 8px var(--amber-dim);
+  }
+  .progress-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 160px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .step-item {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
+    animation: fadeUp 0.2s ease;
+  }
+  .step-item.done { color: var(--green); }
+  .step-item .step-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--text-2);
+    flex-shrink: 0;
+  }
+  .step-item.done .step-dot { background: var(--green); }
+
+  /* ── RESULT CARD ────────────────────────────────────────── */
+  .result-card {
+    background: var(--bg-1);
+    border: 1px solid var(--green);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .result-card.visible { display: flex; }
+  .result-card h3 {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .result-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-2);
+    line-height: 1.8;
+  }
+  .result-meta span { color: var(--text-1); }
+
+  /* ── ERROR CARD ─────────────────────────────────────────── */
+  .error-card {
+    background: rgba(240,97,79,0.07);
+    border: 1px solid var(--red);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--red);
+    display: none;
+  }
+  .error-card.visible { display: block; }
+
+  /* ── SECTIONS LIST ──────────────────────────────────────── */
+  .sections-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 16px;
+  }
+  .section-item {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 0;
+  }
+  .section-item::before {
+    content: '▸';
+    color: var(--amber-dim);
+  }
+
+  /* ── TYPING INDICATOR ───────────────────────────────────── */
+  .typing {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 4px 0;
+  }
+  .typing span {
+    width: 5px;
+    height: 5px;
+    background: var(--text-2);
+    border-radius: 50%;
+    animation: blink 1.2s ease-in-out infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink {
+    0%, 80%, 100% { opacity: 0.3; transform: scale(1); }
+    40%           { opacity: 1;   transform: scale(1.2); }
+  }
+
+  /* ── SCROLLBAR ──────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div id="shell">
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="logo">RANE ASSIST</div>
+    <div class="company">RANE STEERING SYSTEMS · AUTOMOTIVE COMPLIANCE AI</div>
+    <div id="status-badge">CONNECTING</div>
+  </div>
+
+  <div id="main">
+
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+      <div class="nav-section-label">Workspace</div>
+      <div class="nav-item active" data-panel="chat">
+        <span class="nav-icon">💬</span> Chat
+      </div>
+      <div class="nav-item" data-panel="tara">
+        <span class="nav-icon">📋</span> TARA Generator
+      </div>
+      <div class="nav-item" data-panel="hara">
+        <span class="nav-icon">🛡️</span> HARA Generator
+      </div>
+
+      <div id="sidebar-footer">
+        OLLAMA · FAISS · LANGCHAIN<br/>
+        ISO 21434 · ISO 26262 · R155<br/>
+        <span style="color:var(--amber)">LOCAL · PRIVATE</span>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div id="content">
+
+      <!-- ── CHAT PANEL ──────────────────────────────────── -->
+      <div class="panel active" id="panel-chat">
+        <div class="panel-header">
+          <h1>💬 Chat <span class="tag">RAG-GROUNDED</span></h1>
+          <p>Document Q&A over ingested standards and guidelines</p>
+        </div>
+
+        <div id="chat-messages">
+          <div class="msg assistant">
+            <div class="msg-avatar">RA</div>
+            <div class="msg-body">
+              <div class="msg-role">RANE ASSIST</div>
+              <div class="msg-content">Hello. I'm Rane Assist — your automotive compliance AI. I can answer questions about ISO/SAE 21434, ISO 26262, UNECE R155, TARA methodology, HARA, ASIL levels, and more.
+
+Select a domain from the dropdown below and ask your question.</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="chat-input-area">
+          <div class="chat-controls">
+            <label>DOMAIN</label>
+            <select id="chat-domain">
+              <option value="cybersecurity">🔐 Cybersecurity</option>
+              <option value="functional_safety">🛡️ Functional Safety</option>
+            </select>
+          </div>
+          <div class="input-row">
+            <textarea id="chat-input" placeholder="Ask about ISO 21434, TARA methodology, ASIL levels..." rows="1"></textarea>
+            <button class="btn btn-primary" id="chat-send" onclick="sendChat()">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TARA PANEL ──────────────────────────────────── -->
+      <div class="panel" id="panel-tara">
+        <div class="panel-header">
+          <h1>📋 TARA Generator <span class="tag">ISO/SAE 21434:2021</span></h1>
+          <p>12-section Threat Analysis and Risk Assessment · Clauses 9.3–9.5, 15.3–15.9</p>
+        </div>
+
+        <div class="form-panel-body" id="tara-body">
+
+          <div class="form-card">
+            <h2>Input</h2>
+            <div class="field">
+              <label>Product / System Name</label>
+              <input type="text" id="tara-name" placeholder="e.g. Smart Steering ECU" />
+            </div>
+            <div class="field">
+              <label>Product Description</label>
+              <textarea id="tara-desc" placeholder="Describe the system:&#10;- Primary functions (e.g. torque control, lane assist)&#10;- Interfaces (CAN bus, Ethernet, OTA update, Bluetooth)&#10;- External connections (cloud, V2X, diagnostic port)&#10;- Operating environment (vehicle speed range, ASIL classification)&#10;- Known security-relevant features"></textarea>
+            </div>
+            <div style="margin-top:14px;">
+              <button class="btn btn-primary" onclick="startTara()">🚀 Generate TARA Report</button>
+            </div>
+          </div>
+
+          <div class="progress-card" id="tara-progress">
+            <div class="progress-header">
+              <div class="progress-label" id="tara-progress-label">Initialising...</div>
+              <div class="progress-counter" id="tara-progress-counter">0 / 12</div>
+            </div>
+            <div class="progress-bar-track">
+              <div class="progress-bar-fill" id="tara-progress-bar"></div>
+            </div>
+            <div class="progress-steps" id="tara-steps"></div>
+          </div>
+
+          <div class="error-card" id="tara-error"></div>
+
+          <div class="result-card" id="tara-result">
+            <h3>✔ TARA Report Ready</h3>
+            <div class="result-meta" id="tara-result-meta"></div>
+            <button class="btn btn-primary" id="tara-download-btn">⬇️ Download Report (.docx)</button>
+            <div class="sections-grid">
+              <div class="section-item">Item Definition (9.3)</div>
+              <div class="section-item">Asset Register (15.3)</div>
+              <div class="section-item">Threat Catalog (15.4)</div>
+              <div class="section-item">Impact Rating (15.5)</div>
+              <div class="section-item">Attack Path Analysis (15.6)</div>
+              <div class="section-item">Attack Feasibility (15.7)</div>
+              <div class="section-item">Risk Value (15.8)</div>
+              <div class="section-item">Risk Treatment (15.9)</div>
+              <div class="section-item">Security Controls</div>
+              <div class="section-item">Cybersecurity Goals (9.4)</div>
+              <div class="section-item">Cybersecurity Concept (9.5)</div>
+              <div class="section-item">Residual Risk & Sign-Off</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── HARA PANEL ──────────────────────────────────── -->
+      <div class="panel" id="panel-hara">
+        <div class="panel-header">
+          <h1>🛡️ HARA Generator <span class="tag">ISO 26262:2018</span></h1>
+          <p>8-section Hazard Analysis and Risk Assessment · Part 3, Clauses 8.3–8.7</p>
+        </div>
+
+        <div class="form-panel-body" id="hara-body">
+
+          <div class="form-card">
+            <h2>Input</h2>
+            <div class="field">
+              <label>Product / System Name</label>
+              <input type="text" id="hara-name" placeholder="e.g. Electric Power Steering ECU" />
+            </div>
+            <div class="field">
+              <label>Product Description</label>
+              <textarea id="hara-desc" placeholder="Describe the system:&#10;- Primary functions (steering assist, torque overlay)&#10;- Actuation type (electric motor, hydraulic)&#10;- Sensors (torque sensor, steering angle sensor, vehicle speed)&#10;- Interfaces (CAN bus, LIN bus, power supply)&#10;- Operating environment (speed range, vehicle type)&#10;- Preliminary safety classification if known"></textarea>
+            </div>
+            <div style="margin-top:14px;">
+              <button class="btn btn-primary" onclick="startHara()">🚀 Generate HARA Report</button>
+            </div>
+          </div>
+
+          <div class="progress-card" id="hara-progress">
+            <div class="progress-header">
+              <div class="progress-label" id="hara-progress-label">Initialising...</div>
+              <div class="progress-counter" id="hara-progress-counter">0 / 8</div>
+            </div>
+            <div class="progress-bar-track">
+              <div class="progress-bar-fill" id="hara-progress-bar"></div>
+            </div>
+            <div class="progress-steps" id="hara-steps"></div>
+          </div>
+
+          <div class="error-card" id="hara-error"></div>
+
+          <div class="result-card" id="hara-result">
+            <h3>✔ HARA Report Ready</h3>
+            <div class="result-meta" id="hara-result-meta"></div>
+            <button class="btn btn-primary" id="hara-download-btn">⬇️ Download Report (.docx)</button>
+            <div class="sections-grid">
+              <div class="section-item">Item Definition (8.3)</div>
+              <div class="section-item">Hazard Identification (8.4)</div>
+              <div class="section-item">Operational Situations (8.4)</div>
+              <div class="section-item">Hazard Classification S/E/C (8.5)</div>
+              <div class="section-item">ASIL Determination (8.5)</div>
+              <div class="section-item">Safety Goals (8.6)</div>
+              <div class="section-item">Functional Safety Concept (8.7)</div>
+              <div class="section-item">Safe States, FTTI & Sign-Off</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+const API = '';  // same origin — FastAPI serves this file
+
+// ── NAV ──────────────────────────────────────────────────────────
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('panel-' + item.dataset.panel).classList.add('active');
+  });
+});
+
+// Load chat history from localStorage
+const savedHistory = localStorage.getItem('rane_chat_history');
+if (savedHistory) {
+  const msgs = JSON.parse(savedHistory);
+  msgs.forEach(m => appendMsg(m.role, m.content, m.meta || {}));
+}
+
+// ── STATUS CHECK ─────────────────────────────────────────────────
+async function checkStatus() {
+  try {
+    const res = await fetch('/api/status');
+    if (res.ok) {
+      const badge = document.getElementById('status-badge');
+      badge.textContent = 'ONLINE';
+      badge.classList.add('online');
+    }
+  } catch (_) {}
+}
+checkStatus();
+
+// ── CHAT ─────────────────────────────────────────────────────────
+const chatMessages = document.getElementById('chat-messages');
+const chatInput    = document.getElementById('chat-input');
+const chatSend     = document.getElementById('chat-send');
+
+chatInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+});
+chatInput.addEventListener('input', () => {
+  chatInput.style.height = 'auto';
+  chatInput.style.height = Math.min(chatInput.scrollHeight, 120) + 'px';
+});
+
+function appendMsg(role, content, meta = {}) {
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const avatar  = role === 'user' ? 'YOU' : 'RA';
+  const roleStr = role === 'user' ? 'YOU' : 'RANE ASSIST';
+  let metaHtml  = '';
+  if (meta.sources && meta.sources.length) {
+    metaHtml += `<span>📄 ${meta.sources.join(' · ')}</span>`;
+  }
+  if (meta.grounded !== undefined) {
+    const cls = meta.grounded ? 'yes' : 'no';
+    const lbl = meta.grounded ? 'GROUNDED' : 'GENERAL';
+    metaHtml += `<span class="grounded-badge ${cls}">${lbl}</span>`;
+  }
+  div.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div class="msg-body">
+      <div class="msg-role">${roleStr}</div>
+      <div class="msg-content">${escHtml(content)}</div>
+      ${metaHtml ? `<div class="msg-meta">${metaHtml}</div>` : ''}
+    </div>`;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  return div;
+}
+
+function appendTyping() {
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.id = 'typing-indicator';
+  div.innerHTML = `
+    <div class="msg-avatar">RA</div>
+    <div class="msg-body">
+      <div class="msg-role">RANE ASSIST</div>
+      <div class="typing"><span></span><span></span><span></span></div>
+    </div>`;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+async function sendChat() {
+  const question = chatInput.value.trim();
+  if (!question) return;
+  const domain = document.getElementById('chat-domain').value;
+
+  appendMsg('user', question);
+  saveChatHistory();        // ← add here
+  chatInput.value = '';
+  chatInput.style.height = 'auto';
+  chatSend.disabled = true;
+  appendTyping();
+
+  try {
+    const res  = await fetch('/tools/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, domain }),
+    });
+    const data = await res.json();
+    document.getElementById('typing-indicator')?.remove();
+    appendMsg('assistant', data.answer, {
+      sources:  data.sources,
+      grounded: data.grounded,
+    });
+    saveChatHistory();      // ← add here
+  } catch (e) {
+    document.getElementById('typing-indicator')?.remove();
+    appendMsg('assistant', `Error: ${e.message}`);
+  } finally {
+    chatSend.disabled = false;
+  }
+}
+
+// ── SSE STREAM (shared for TARA and HARA) ───────────────────────
+async function runReportStream({
+  endpoint, body,
+  progressCardId, progressLabelId, progressCounterId,
+  progressBarId, stepsId, errorId, resultId,
+  resultMetaId, downloadBtnId,
+  reportType, totalSteps,
+}) {
+  // Reset UI
+  const progressCard = document.getElementById(progressCardId);
+  const resultCard   = document.getElementById(resultId);
+  const errorCard    = document.getElementById(errorId);
+  const stepsEl      = document.getElementById(stepsId);
+
+  progressCard.classList.add('visible');
+  resultCard.classList.remove('visible');
+  errorCard.classList.remove('visible');
+  stepsEl.innerHTML = '';
+  document.getElementById(progressBarId).style.width = '0%';
+  document.getElementById(progressLabelId).textContent = 'Starting...';
+  document.getElementById(progressCounterId).textContent = `0 / ${totalSteps}`;
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    if (!res.ok) throw new Error(`Server error ${res.status}`);
+
+    const reader  = res.body.getReader();
+    const decoder = new TextDecoder();
+    let   buffer  = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      // Parse SSE frames
+      const lines = buffer.split('\n');
+      buffer = lines.pop(); // keep incomplete line
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const event = JSON.parse(line.slice(6));
+
+        if (event.error) throw new Error(event.error);
+
+        if (!event.done) {
+          // Progress update
+          const pct = Math.round((event.step / event.total) * 100);
+          document.getElementById(progressBarId).style.width = pct + '%';
+          document.getElementById(progressLabelId).textContent = event.label;
+          document.getElementById(progressCounterId).textContent =
+            `${event.step} / ${event.total}`;
+
+          const step = document.createElement('div');
+          step.className = 'step-item done';
+          step.innerHTML = `<span class="step-dot"></span>${event.step}. ${event.label}`;
+          stepsEl.appendChild(step);
+          stepsEl.scrollTop = stepsEl.scrollHeight;
+
+        } else {
+          // Done
+          document.getElementById(progressBarId).style.width = '100%';
+          document.getElementById(progressLabelId).textContent = 'Complete';
+          progressCard.classList.remove('visible');
+
+          // Build download URL and wire up button
+          const url      = `/download/${event.token}?filename=${encodeURIComponent(event.filename)}`;
+          const dlBtn    = document.getElementById(downloadBtnId);
+          dlBtn.onclick  = () => { window.location.href = url; };
+
+          document.getElementById(resultMetaId).innerHTML =
+            `<span>File:</span> ${event.filename}<br/>` +
+            `<span>Sections:</span> ${totalSteps} · Standards-compliant .docx<br/>` +
+            `<span>Tip:</span> Open in Word → Ctrl+A → F9 to refresh Table of Contents`;
+
+          resultCard.classList.add('visible');
+          resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    }
+  } catch (e) {
+    progressCard.classList.remove('visible');
+    errorCard.textContent = `❌ Generation failed: ${e.message}`;
+    errorCard.classList.add('visible');
+  }
+}
+
+// ── TARA ─────────────────────────────────────────────────────────
+async function startTara() {
+  const name = document.getElementById('tara-name').value.trim();
+  const desc = document.getElementById('tara-desc').value.trim();
+  if (!name || !desc) { alert('Please fill in both fields.'); return; }
+
+  await runReportStream({
+    endpoint:          '/tools/run_tara_stream',
+    body:              { product_name: name, product_description: desc, domain: 'cybersecurity' },
+    progressCardId:    'tara-progress',
+    progressLabelId:   'tara-progress-label',
+    progressCounterId: 'tara-progress-counter',
+    progressBarId:     'tara-progress-bar',
+    stepsId:           'tara-steps',
+    errorId:           'tara-error',
+    resultId:          'tara-result',
+    resultMetaId:      'tara-result-meta',
+    downloadBtnId:     'tara-download-btn',
+    reportType:        'TARA',
+    totalSteps:        12,
+  });
+}
+
+// ── HARA ─────────────────────────────────────────────────────────
+async function startHara() {
+  const name = document.getElementById('hara-name').value.trim();
+  const desc = document.getElementById('hara-desc').value.trim();
+  if (!name || !desc) { alert('Please fill in both fields.'); return; }
+
+  await runReportStream({
+    endpoint:          '/tools/run_hara_stream',
+    body:              { product_name: name, product_description: desc, domain: 'functional_safety' },
+    progressCardId:    'hara-progress',
+    progressLabelId:   'hara-progress-label',
+    progressCounterId: 'hara-progress-counter',
+    progressBarId:     'hara-progress-bar',
+    stepsId:           'hara-steps',
+    errorId:           'hara-error',
+    resultId:          'hara-result',
+    resultMetaId:      'hara-result-meta',
+    downloadBtnId:     'hara-download-btn',
+    reportType:        'HARA',
+    totalSteps:        8,
+  });
+}
+
+let _chatLog = [];
+
+function saveChatHistory() {
+  const msgs = Array.from(chatMessages.querySelectorAll('.msg')).map(el => ({
+    role:    el.classList.contains('user') ? 'user' : 'assistant',
+    content: el.querySelector('.msg-content')?.innerText || '',
+    meta:    {}
+  }));
+  localStorage.setItem('rane_chat_history', JSON.stringify(msgs));
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────
+function escHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+</script>
+</body>
+</html>

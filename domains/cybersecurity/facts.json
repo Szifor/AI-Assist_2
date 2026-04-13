@@ -1,0 +1,67 @@
+{
+  "iso_21434": {
+    "full_name": "ISO/SAE 21434:2021 Road Vehicles — Cybersecurity Engineering",
+    "published": "2021",
+    "clause_4": "General considerations",
+    "clause_5": "Organizational cybersecurity management",
+    "clause_6": "Project-dependent cybersecurity management",
+    "clause_7": "Distributed cybersecurity activities",
+    "clause_8": "Continual cybersecurity activities",
+    "clause_9": "Concept phase",
+    "clause_9_3": "Item definition",
+    "clause_9_4": "Cybersecurity goals",
+    "clause_9_5": "Cybersecurity concept",
+    "clause_10": "Product development",
+    "clause_11": "Cybersecurity validation",
+    "clause_12": "Production",
+    "clause_13": "Operations and maintenance",
+    "clause_14": "End of cybersecurity support and decommissioning",
+    "clause_15": "TARA — Threat Analysis and Risk Assessment methods",
+    "clause_15_3": "Asset identification",
+    "clause_15_4": "Threat scenario identification",
+    "clause_15_5": "Impact rating",
+    "clause_15_6": "Attack path analysis",
+    "clause_15_7": "Attack feasibility rating",
+    "clause_15_8": "Risk value determination",
+    "clause_15_9": "Risk treatment decision",
+    "note": "Sub-clauses like 9.4.1, 9.4.2, 9.4.3 DO NOT EXIST in this standard"
+  },
+  "unece_r155": {
+    "full_name": "UN Regulation No. 155 — Cyber Security and Cyber Security Management System",
+    "published": "2021",
+    "clause_7_2": "Requirements for granting type approval",
+    "clause_7_2_2_2": "Manufacturer shall demonstrate application of CSMS to vehicle type",
+    "clause_7_3": "Specifications for cybersecurity management",
+    "clause_7_3_4": "Proportionate mitigations for identified risks",
+    "annex_5": "List of threats and corresponding mitigations for vehicles"
+  },
+  "enisa_smart_cars": {
+    "full_name": "ENISA Good Practices for Security of Smart Cars",
+    "published": "2019",
+    "section_3_2": "Examples of smart car cyber security attack scenarios",
+    "section_4_2_1": "Security by design",
+    "section_4_3_4": "Incident management",
+    "threat_taxonomy": [
+      "Nefarious activity/abuse",
+      "Eavesdropping/Interception/Hijacking",
+      "Unintentional damages/loss",
+      "Disasters/Outages",
+      "Physical attacks",
+      "Identity fraud",
+      "Malicious code/software/activity",
+      "Misuse of authorisation"
+    ]
+  },
+  "iso_21434_work_products": {
+  "WP-15-01": "Asset register — output of Clause 15.3 Asset identification",
+  "WP-15-02": "Threat scenarios — output of Clause 15.4",
+  "WP-15-03": "Impact ratings — output of Clause 15.5",
+  "WP-15-04": "Attack paths — output of Clause 15.6 Attack path analysis",
+  "WP-15-05": "Attack feasibility ratings — output of Clause 15.7",
+  "WP-15-06": "Risk values — output of Clause 15.8 Risk value determination",
+  "WP-15-07": "Risk treatment decisions — output of Clause 15.9",
+  "WP-09-02": "Cybersecurity goals — output of Clause 9.4",
+  "note": "Each WP maps 1-to-1 to a TARA step. Never cite the same WP for two different steps."
+}
+
+}

@@ -1,0 +1,35 @@
+{
+  "iso_26262": {
+    "full_name": "ISO 26262:2018 Road Vehicles — Functional Safety",
+    "published": "2018",
+    "asil_levels": "QM (no requirement) → ASIL A → ASIL B → ASIL C → ASIL D (highest)",
+    "asil_determination": "Severity x Exposure x Controllability",
+    "part_3": "Concept phase — item definition, HARA, safety goals, functional safety concept",
+    "part_4": "Product development at system level",
+    "part_5": "Product development at hardware level",
+    "part_6": "Product development at software level",
+    "part_8": "Supporting processes",
+    "part_9": "ASIL-oriented and safety-oriented analyses",
+    "hara": "Hazard Analysis and Risk Assessment — determines ASIL for each safety goal",
+    "fta": "Fault Tree Analysis — top-down failure analysis",
+    "fmea": "Failure Mode and Effects Analysis — bottom-up failure analysis",
+    "note": "ISO 26262 is the automotive-specific derivative of IEC 61508"
+  },
+  "iec_61508": {
+    "full_name": "IEC 61508 Functional Safety of E/E/PE Safety-related Systems",
+    "published": "2010",
+    "sil_levels": "SIL 1 (lowest) → SIL 2 → SIL 3 → SIL 4 (highest)",
+    "note": "ISO 26262 ASIL D roughly corresponds to IEC 61508 SIL 3"
+  },
+  "iso_21448": {
+    "full_name": "ISO 21448:2022 SOTIF — Safety of the Intended Functionality",
+    "published": "2022",
+    "scope": "Covers risks from insufficient specification or performance limitations, not hardware faults",
+    "note": "Companion to ISO 26262 — covers ADAS and autonomous driving scenarios"
+  },
+  "iso_21434_reference": {
+  "note": "ISO/SAE 21434 TARA is defined in Clause 15, not Clause 4 or 5. Clause 4 = General considerations. Clause 5 = Organizational management.",
+  "tara_full_name": "TARA = Threat Analysis and Risk Assessment (NOT Threat-Attack-Resistance-Assessment)"
+}
+
+}

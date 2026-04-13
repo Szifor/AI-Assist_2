@@ -1,0 +1,10 @@
+{
+  "assistant_name": "Rane Assist",
+  "company": "Rane Steering Systems",
+  "domain": "multi-domain",
+  "categories": {
+    "general": "General reports, outlooks and industry documents",
+    "standards": "Automotive safety and cybersecurity standards",
+    "guidelines": "Industry guidelines and best practices"
+  }
+}
