@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Safety Plan Filler — Rane Assist</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-0:       #0d0f12;
+    --bg-1:       #13171d;
+    --bg-2:       #1a1f28;
+    --bg-3:       #222834;
+    --border:     #2a3040;
+    --border-hi:  #3a4558;
+    --amber:      #f0a500;
+    --amber-dim:  #c07c00;
+    --amber-glow: rgba(240,165,0,0.12);
+    --text-0:     #e8edf5;
+    --text-1:     #9aaabb;
+    --text-2:     #5a6a7e;
+    --green:      #3dd68c;
+    --red:        #f0614f;
+    --font-sans:  'IBM Plex Sans', sans-serif;
+    --font-mono:  'IBM Plex Mono', monospace;
+    --radius:     6px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg-0);
+    color: var(--text-0);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── TOPBAR ─────────────────────────────────────────────── */
+  #topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 24px;
+    height: 52px;
+    background: var(--bg-1);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--amber);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo::before {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.4; }
+  }
+  .topbar-sub {
+    font-size: 11px;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+    border-left: 1px solid var(--border);
+    padding-left: 16px;
+  }
+  .back-link {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-2);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: all 0.15s;
+  }
+  .back-link:hover {
+    color: var(--text-0);
+    border-color: var(--border-hi);
+    background: var(--bg-2);
+  }
+
+  /* ── LAYOUT ─────────────────────────────────────────────── */
+  #shell {
+    display: grid;
+    grid-template-rows: 52px 1fr;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #body {
+    overflow-y: auto;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  /* ── PAGE HEADER ────────────────────────────────────────── */
+  .page-header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .page-header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-0);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .page-header p {
+    font-size: 12px;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+  }
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    letter-spacing: 0.06em;
+  }
+
+  /* ── TWO COLUMN LAYOUT ──────────────────────────────────── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  /* ── CARDS ──────────────────────────────────────────────── */
+  .card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+  }
+  .card h2 {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--text-1);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card h2::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── FORM ───────────────────────────────────────────────── */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field + .field { margin-top: 14px; }
+  .field label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-1);
+  }
+  .field input, .field textarea, .field select {
+    background: var(--bg-0);
+    border: 1px solid var(--border);
+    color: var(--text-0);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    padding: 9px 12px;
+    border-radius: var(--radius);
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+  .field input:focus,
+  .field textarea:focus,
+  .field select:focus { border-color: var(--amber); }
+  .field input::placeholder,
+  .field textarea::placeholder { color: var(--text-2); }
+  .field textarea { resize: vertical; min-height: 120px; line-height: 1.6; }
+  .field .hint {
+    font-size: 11px;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+  }
+
+  /* ── INFO BOX ───────────────────────────────────────────── */
+  .info-box {
+    background: var(--amber-glow);
+    border: 1px solid var(--amber-dim);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--text-1);
+    font-family: var(--font-mono);
+    line-height: 1.8;
+  }
+  .info-box strong { color: var(--amber); }
+
+  /* ── CHECKLIST ──────────────────────────────────────────── */
+  .checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+  }
+  .check-item.ok { color: var(--green); }
+  .check-item.warn { color: var(--amber); }
+  .check-item .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+
+  /* ── BUTTONS ────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: var(--amber); color: #0d0f12; }
+  .btn-primary:hover:not(:disabled) { background: #ffc020; }
+  .btn-ghost {
+    background: var(--bg-3);
+    color: var(--text-1);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--bg-2);
+    border-color: var(--border-hi);
+    color: var(--text-0);
+  }
+
+  /* ── PROGRESS ───────────────────────────────────────────── */
+  .progress-card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .progress-card.visible { display: flex; }
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .progress-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-1);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .progress-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-0);
+    margin-top: 4px;
+  }
+  .progress-counter {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-2);
+  }
+  .progress-bar-track {
+    height: 4px;
+    background: var(--bg-3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--amber);
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.4s ease;
+    box-shadow: 0 0 8px var(--amber-dim);
+  }
+  .progress-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 200px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .step-item {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-2);
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 2px 0;
+    animation: fadeUp 0.2s ease;
+  }
+  .step-item.done { color: var(--green); }
+  .step-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── RESULT ─────────────────────────────────────────────── */
+  .result-card {
+    background: var(--bg-1);
+    border: 1px solid var(--green);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .result-card.visible { display: flex; }
+  .result-card h3 {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .result-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-2);
+    line-height: 2;
+  }
+  .result-meta span { color: var(--text-1); }
+
+  /* ── ERROR ──────────────────────────────────────────────── */
+  .error-card {
+    background: rgba(240,97,79,0.07);
+    border: 1px solid var(--red);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--red);
+    display: none;
+  }
+  .error-card.visible { display: block; }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div id="shell">
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="logo">RANE ASSIST</div>
+    <div class="topbar-sub">SAFETY PLAN FILLER · ISO 26262:2018</div>
+    <a class="back-link" href="/">← Back to Main</a>
+  </div>
+
+  <!-- BODY -->
+  <div id="body">
+
+    <div class="page-header">
+      <h1>📄 Safety Plan Filler <span class="tag">RSSL TEMPLATE</span></h1>
+      <p>Auto-fills RSSL_SafetyPlan_Template.docx from ingested project documents · Rane Steering Systems</p>
+    </div>
+
+    <div class="two-col">
+
+      <!-- LEFT: INPUT FORM -->
+      <div style="display:flex; flex-direction:column; gap:16px;">
+
+        <div class="card">
+          <h2>Product Details</h2>
+          <div class="field">
+            <label>Product / System Name</label>
+            <input type="text" id="sp-name"
+              placeholder="e.g. EPS GenC Core — Mahindra S220" />
+          </div>
+          <div class="field">
+            <label>Product Description</label>
+            <textarea id="sp-desc"
+              placeholder="Describe the system:&#10;- Primary functions (e.g. steering assist, torque overlay)&#10;- ASIL classification if known&#10;- Interfaces (CAN, LIN, power supply)&#10;- Customer / vehicle platform&#10;- Development phase (concept, system, HW, SW)&#10;- Supplier context (SEooC or full product)"></textarea>
+          </div>
+          <div class="field" style="margin-top:14px;">
+            <label>Customer / Vehicle Platform</label>
+            <input type="text" id="sp-customer"
+              placeholder="e.g. Mahindra S220" />
+          </div>
+          <div class="field">
+            <label>ASIL Level</label>
+            <select id="sp-asil">
+              <option value="">-- Select if known --</option>
+              <option value="QM">QM</option>
+              <option value="ASIL A">ASIL A</option>
+              <option value="ASIL B">ASIL B</option>
+              <option value="ASIL C">ASIL C</option>
+              <option value="ASIL D">ASIL D</option>
+            </select>
+          </div>
+          <div style="margin-top:18px; display:flex; gap:8px;">
+            <button class="btn btn-primary" id="generate-btn" onclick="startSafetyPlan()">
+              🚀 Generate Safety Plan
+            </button>
+            <button class="btn btn-ghost" onclick="resetAll()">Reset</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT: INFO + CHECKLIST -->
+      <div style="display:flex; flex-direction:column; gap:16px;">
+
+        <div class="card">
+          <h2>How It Works</h2>
+          <div style="display:flex; flex-direction:column; gap:10px; font-size:12px; color:var(--text-1); line-height:1.8;">
+            <div>1. Template is scanned for <code style="color:var(--amber); font-family:var(--font-mono);">&lt;...&gt;</code> placeholders</div>
+            <div>2. Each placeholder is RAG-queried against ingested project documents</div>
+            <div>3. LLM generates contextually appropriate content</div>
+            <div>4. Filled template is returned as <code style="color:var(--amber); font-family:var(--font-mono);">.docx</code></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Required Documents</h2>
+          <div class="checklist" id="checklist">
+            <div class="check-item warn">
+              <span class="dot"></span>Checking status...
+            </div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <strong>NOTE:</strong> Fixed content (images, clause references, boilerplate text) is copied as-is from the template. Only <code>&lt;placeholder&gt;</code> sections are AI-generated. Always review the output before submission.
+        </div>
+
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress-card" id="sp-progress">
+      <div>
+        <div class="progress-title">Generating Safety Plan</div>
+        <div class="progress-label" id="sp-label">Starting...</div>
+      </div>
+      <div class="progress-header">
+        <div></div>
+        <div class="progress-counter" id="sp-counter">0 / ?</div>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="sp-bar"></div>
+      </div>
+      <div class="progress-steps" id="sp-steps"></div>
+    </div>
+
+    <!-- ERROR -->
+    <div class="error-card" id="sp-error"></div>
+
+    <!-- RESULT -->
+    <div class="result-card" id="sp-result">
+      <h3>✔ Safety Plan Generated</h3>
+      <div class="result-meta" id="sp-result-meta"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-primary" id="sp-download-btn">⬇️ Download (.docx)</button>
+        <button class="btn btn-ghost" onclick="resetAll()">Generate Another</button>
+      </div>
+      <div style="font-size:11px; color:var(--text-2); font-family:var(--font-mono);">
+        Tip: Open in Word → review all AI-generated sections → Ctrl+A → F9 to refresh Table of Contents
+      </div>
+    </div>
+
+  </div><!-- /body -->
+</div><!-- /shell -->
+
+<script>
+// ── STATUS CHECK ─────────────────────────────────────────────────
+async function checkDocs() {
+  const checklist = document.getElementById('checklist');
+  try {
+    const res  = await fetch('/api/status');
+    const data = await res.json();
+    const hasFuSa = data.available_domains?.includes('functional_safety');
+    checklist.innerHTML = `
+      <div class="check-item ${hasFuSa ? 'ok' : 'warn'}">
+        <span class="dot"></span>
+        functional_safety vectorstore ${hasFuSa ? '— ingested ✓' : '— not found, run ingest.py'}
+      </div>
+      <div class="check-item warn">
+        <span class="dot"></span>
+        RSSL_SafetyPlan_Template.docx — place in templates/ folder
+      </div>
+      <div class="check-item warn">
+        <span class="dot"></span>
+        Company docs — place in domains/functional_safety/docs/
+      </div>`;
+  } catch (_) {
+    checklist.innerHTML = `<div class="check-item" style="color:var(--red)">
+      <span class="dot"></span>API not reachable</div>`;
+  }
+}
+checkDocs();
+
+// ── GENERATE ─────────────────────────────────────────────────────
+async function startSafetyPlan() {
+  const name     = document.getElementById('sp-name').value.trim();
+  const desc     = document.getElementById('sp-desc').value.trim();
+  const customer = document.getElementById('sp-customer').value.trim();
+  const asil     = document.getElementById('sp-asil').value;
+
+  if (!name || !desc) {
+    alert('Please fill in Product Name and Description.');
+    return;
+  }
+
+  // Build enriched description
+  let fullDesc = desc;
+  if (customer) fullDesc += `\nCustomer / Vehicle Platform: ${customer}`;
+  if (asil)     fullDesc += `\nASIL Level: ${asil}`;
+
+  // Reset UI
+  document.getElementById('sp-progress').classList.add('visible');
+  document.getElementById('sp-result').classList.remove('visible');
+  document.getElementById('sp-error').classList.remove('visible');
+  document.getElementById('sp-steps').innerHTML = '';
+  document.getElementById('sp-bar').style.width = '0%';
+  document.getElementById('sp-label').textContent = 'Starting...';
+  document.getElementById('sp-counter').textContent = '0 / ?';
+  document.getElementById('generate-btn').disabled = true;
+
+  try {
+    const res = await fetch('/tools/fill_safety_plan_stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        product_name:        name,
+        product_description: fullDesc,
+        domain:              'functional_safety',
+      }),
+    });
+
+    if (!res.ok) throw new Error(`Server error ${res.status}`);
+
+    const reader  = res.body.getReader();
+    const decoder = new TextDecoder();
+    let   buffer  = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const event = JSON.parse(line.slice(6));
+
+        if (event.error) throw new Error(event.error);
+
+        if (!event.done) {
+          const pct = event.total > 0
+            ? Math.round((event.step / event.total) * 100)
+            : 0;
+          document.getElementById('sp-bar').style.width = pct + '%';
+          document.getElementById('sp-label').textContent = event.label;
+          document.getElementById('sp-counter').textContent =
+            `${event.step} / ${event.total}`;
+
+          const stepEl = document.createElement('div');
+          stepEl.className = 'step-item done';
+          stepEl.innerHTML =
+            `<span class="step-dot"></span>${event.step}. ${event.label}`;
+          const stepsEl = document.getElementById('sp-steps');
+          stepsEl.appendChild(stepEl);
+          stepsEl.scrollTop = stepsEl.scrollHeight;
+
+        } else {
+          document.getElementById('sp-bar').style.width = '100%';
+          document.getElementById('sp-progress').classList.remove('visible');
+
+          const url   = `/download/${event.token}?filename=${encodeURIComponent(event.filename)}`;
+          const dlBtn = document.getElementById('sp-download-btn');
+          dlBtn.onclick = () => { window.location.href = url; };
+
+          document.getElementById('sp-result-meta').innerHTML =
+            `<span>File:</span> ${event.filename}<br/>` +
+            `<span>Product:</span> ${name}<br/>` +
+            `<span>Template:</span> RSSL_SafetyPlan_Template.docx<br/>` +
+            `<span>Standard:</span> ISO 26262:2018`;
+
+          document.getElementById('sp-result').classList.add('visible');
+          document.getElementById('sp-result')
+            .scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    }
+
+  } catch (e) {
+    document.getElementById('sp-progress').classList.remove('visible');
+    const errEl = document.getElementById('sp-error');
+    errEl.textContent = `❌ ${e.message}`;
+    errEl.classList.add('visible');
+  } finally {
+    document.getElementById('generate-btn').disabled = false;
+  }
+}
+
+// ── RESET ─────────────────────────────────────────────────────────
+function resetAll() {
+  document.getElementById('sp-name').value    = '';
+  document.getElementById('sp-desc').value    = '';
+  document.getElementById('sp-customer').value = '';
+  document.getElementById('sp-asil').value    = '';
+  document.getElementById('sp-progress').classList.remove('visible');
+  document.getElementById('sp-result').classList.remove('visible');
+  document.getElementById('sp-error').classList.remove('visible');
+  document.getElementById('sp-steps').innerHTML = '';
+  document.getElementById('sp-bar').style.width = '0%';
+}
+</script>
+</body>
+</html>

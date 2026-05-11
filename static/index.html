@@ -794,8 +794,14 @@ document.querySelectorAll('.nav-item').forEach(item => {
 // Load chat history from localStorage
 const savedHistory = localStorage.getItem('rane_chat_history');
 if (savedHistory) {
-  const msgs = JSON.parse(savedHistory);
-  msgs.forEach(m => appendMsg(m.role, m.content, m.meta || {}));
+  try {
+    const msgs = JSON.parse(savedHistory);
+    msgs.forEach(m => appendMsg(m.role, m.content, m.meta || {}));
+  } catch (e) {
+    // Corrupted history — clear it silently and start fresh
+    localStorage.removeItem('rane_chat_history');
+    console.warn('Chat history was corrupted and has been cleared.', e);
+  }
 }
 
 // ── STATUS CHECK ─────────────────────────────────────────────────

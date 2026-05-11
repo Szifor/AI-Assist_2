@@ -14,9 +14,17 @@ load_dotenv()
 DOMAINS_PATH = "domains"
 CONFIG_PATH  = "config.json"
 
+# ── Model config ──────────────────────────────────────────────────
+# llama3.2:3b  — 3B params, ~2 GB VRAM/RAM, fits in 8 GB dev machine
+# llama3.1:8b  — 8B params, ~5 GB VRAM/RAM, use on company machine (16+ GB)
+CHAT_MODEL    = "llama3.2:3b"
+SUMMARY_MODEL = "llama3.2:3b"
+
+
 def load_config():
     with open(CONFIG_PATH, "r") as f:
         return json.load(f)
+
 
 def load_facts(domain):
     facts_path = os.path.join(DOMAINS_PATH, domain, "facts.json")
@@ -24,6 +32,7 @@ def load_facts(domain):
         return {}
     with open(facts_path, "r") as f:
         return json.load(f)
+
 
 def get_fallback_context(domain):
     facts = load_facts(domain)
@@ -33,6 +42,7 @@ def get_fallback_context(domain):
         f"\n\n--- VERIFIED STANDARD FACTS FOR {domain.upper()} ---\n"
         + json.dumps(facts, indent=2)
     )
+
 
 def build_prompt(config):
     categories_text = "\n".join([
@@ -70,27 +80,30 @@ Question: {{question}}
 Answer:"""
     )
 
+
 def load_qa_chain(domain="cybersecurity"):
     config    = load_config()
     vs_path   = os.path.join(DOMAINS_PATH, domain, "vectorstore")
 
     embeddings  = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-    vectorstore = FAISS.load_local(vs_path, embeddings,
-                                   allow_dangerous_deserialization=True)
-    retriever   = vectorstore.as_retriever(
+    vectorstore = FAISS.load_local(
+        vs_path, embeddings, allow_dangerous_deserialization=True
+    )
+    retriever = vectorstore.as_retriever(
         search_type="mmr",
         search_kwargs={"k": 8, "fetch_k": 20}
     )
 
     prompt = build_prompt(config)
-    llm    = OllamaLLM(model="llama3.1:8b", temperature=0)
+    # FIX: llama3.1:8b → llama3.2:3b  (RAM fix for 8 GB dev machine)
+    llm    = OllamaLLM(model=CHAT_MODEL, temperature=0)
 
     def format_docs_with_fallback(docs):
         content  = "\n\n".join(d.page_content for d in docs)
         fallback = get_fallback_context(domain)
         if len(content.strip()) < 200:
-            return fallback          # weak retrieval — facts only
-        return content + fallback    # good retrieval — docs + facts anchor
+            return fallback        # weak retrieval — facts only
+        return content + fallback  # good retrieval — docs + facts anchor
 
     chain = (
         {"context": retriever | format_docs_with_fallback,
@@ -100,6 +113,7 @@ def load_qa_chain(domain="cybersecurity"):
         | StrOutputParser()
     )
     return chain, retriever, config
+
 
 def get_grounding_flag(retriever, question):
     docs    = retriever.invoke(question)
@@ -115,17 +129,19 @@ def get_grounding_flag(retriever, question):
         "warning":  None if grounded else (
             "No relevant documents found. Output is based on "
             "verified standard facts only."
-        )
+        ),
     }
+
 
 def summarize_documents(domain="cybersecurity", category=None):
     vs_path = os.path.join(DOMAINS_PATH, domain, "vectorstore")
-    config  = load_config()
 
     embeddings  = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-    vectorstore = FAISSStore.load_local(vs_path, embeddings,
-                                        allow_dangerous_deserialization=True)
-    llm = OllamaLLM(model="llama3.2", temperature=0)
+    vectorstore = FAISSStore.load_local(
+        vs_path, embeddings, allow_dangerous_deserialization=True
+    )
+    # FIX: llama3.2 (no tag) → llama3.2:3b  (explicit tag required by Ollama)
+    llm = OllamaLLM(model=SUMMARY_MODEL, temperature=0)
 
     all_docs = list(vectorstore.docstore._dict.values())
     if category:
@@ -144,9 +160,9 @@ def summarize_documents(domain="cybersecurity", category=None):
 
     batch_size, batch_summaries = 5, []
     for i in range(0, len(all_docs), batch_size):
-        batch        = all_docs[i:i + batch_size]
-        combined     = "\n\n".join([d.page_content for d in batch])
-        summary      = chunk_chain.invoke({"text": combined})
+        batch    = all_docs[i:i + batch_size]
+        combined = "\n\n".join([d.page_content for d in batch])
+        summary  = chunk_chain.invoke({"text": combined})
         batch_summaries.append(summary)
         print(f"Summarized batch {i//batch_size + 1}/{(len(all_docs)//batch_size)+1}")
 
@@ -161,7 +177,7 @@ if __name__ == "__main__":
 
     print(f"Loading chain for domain: {args.domain}...")
     chain, retriever, config = load_qa_chain(domain=args.domain)
-    print(f"{config['assistant_name']} ready! (domain={args.domain})\n")
+    print(f"{config['assistant_name']} ready! (domain={args.domain}, model={CHAT_MODEL})\n")
 
     while True:
         question = input("You: ").strip()
@@ -176,6 +192,6 @@ if __name__ == "__main__":
         print(f"\n{config['assistant_name']}: {answer}")
         print(f"Sources:  {grounding['sources']}")
         print(f"Grounded: {grounding['grounded']}")
-        if grounding['warning']:
+        if grounding["warning"]:
             print(f"⚠️   {grounding['warning']}")
         print()

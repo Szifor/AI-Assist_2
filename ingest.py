@@ -6,6 +6,8 @@ from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
+from langchain_community.document_loaders import Docx2txtLoader
+import pandas as pd
 
 load_dotenv()
 
@@ -31,7 +33,8 @@ def ingest_domain(domain):
         print(f"❌ No docs folder found at {paths['docs']}")
         return
 
-    pdf_files = [f for f in os.listdir(paths["docs"]) if f.endswith(".pdf")]
+    supported = (".pdf", ".docx", ".xlsx")
+    pdf_files = [f for f in os.listdir(paths["docs"]) if f.endswith(supported)]
     if not pdf_files:
         print(f"❌ No PDF files found in {paths['docs']}")
         return
@@ -43,8 +46,22 @@ def ingest_domain(domain):
     for pdf_file in pdf_files:
         pdf_path = os.path.join(paths["docs"], pdf_file)
         print(f"  Loading: {pdf_file}")
-        loader = PyPDFLoader(pdf_path)
-        docs = loader.load()
+        if pdf_file.endswith(".pdf"):
+            loader = PyPDFLoader(pdf_path)
+            docs   = loader.load()
+        elif pdf_file.endswith(".docx"):
+            loader = Docx2txtLoader(pdf_path)
+            docs   = loader.load()
+        elif pdf_file.endswith(".xlsx"):
+            df   = pd.read_excel(pdf_path, sheet_name=None)
+            docs = []
+            for sheet_name, sheet_df in df.items():
+                text = f"Sheet: {sheet_name}\n" + sheet_df.fillna("").to_string(index=False)
+                from langchain_core.documents import Document
+                docs.append(Document(
+                    page_content=text,
+                    metadata={"source": pdf_file, "sheet": sheet_name}
+                ))
         # Tag each chunk with domain + source metadata
         for doc in docs:
             doc.metadata["domain"] = domain
