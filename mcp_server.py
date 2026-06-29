@@ -1,27 +1,24 @@
 """
-mcp_server.py  —  Rane Assist v2.1
+mcp_server.py  —  Rane Assist v2.2
 ====================================
-FastAPI backend with:
-  - SSE streaming for TARA and HARA generation (real-time progress)
-  - Token-based download for generated .docx files
-  - RAG chat endpoint
-  - Static file serving for the browser frontend (index.html → static/index.html)
-  - All original tool endpoints preserved
-
-FIXES vs v2.0:
-  - llama3.1:8b → llama3.2:3b  (fits in 8 GB RAM)
-  - asyncio.get_event_loop() → asyncio.get_running_loop()  (Python 3.10+ safe)
-  - Explicit GET / route so frontend always loads even if StaticFiles mount order varies
-  - Download token gives a clean 404 JSON message on re-use instead of KeyError
+All changes from v2.1:
+  - All config read from .env (MODEL, OLLAMA_HOST, REPORTS_DIR etc.)
+  - Generated .docx saved to disk (REPORTS_DIR) — survives server restarts
+  - Reports older than 7 days auto-cleaned on startup
+  - Safety Plan stream endpoint fully integrated
+  - /safety-plan route serves safety_plan.html
+  - Startup log shows model, Ollama host, reports path
 """
 
 import asyncio
 import json
 import os
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Optional
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response, StreamingResponse
@@ -30,24 +27,30 @@ from pydantic import BaseModel
 
 from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
-from langchain_core.output_parsers import StrOutputParser
-from langchain_core.prompts import PromptTemplate
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_ollama import OllamaLLM
 
-from tara_generator import run_tara
-from hara_generator import run_hara
+from tara_generator      import run_tara
+from hara_generator      import run_hara
 from safety_plan_generator import run_safety_plan
 
 # ─────────────────────────────────────────────────────────────────
-# CONFIG
+# CONFIG — all from .env
 # ─────────────────────────────────────────────────────────────────
 
-DOMAINS_PATH = "domains"
-CONFIG_PATH  = "config.json"
+load_dotenv()
 
-# In-memory store: token → docx bytes (cleared after first download)
-_report_store: dict[str, bytes] = {}
+DOMAINS_PATH = os.getenv("DOMAINS_PATH", "domains")
+CONFIG_PATH  = os.getenv("CONFIG_PATH",  "config.json")
+STATIC_DIR   = os.getenv("STATIC_DIR",   "static")
+REPORTS_DIR  = Path(os.getenv("REPORTS_DIR", "./generated_reports"))
+CHAT_MODEL   = os.getenv("CHAT_MODEL",   "llama3.2:3b")
+OLLAMA_HOST  = os.getenv("OLLAMA_HOST",  "http://localhost:11434")
+
+REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+
+# Token → filename mapping (file lives on disk, token is just a key)
+_token_map: dict[str, str] = {}
 
 
 def load_config() -> dict:
@@ -77,11 +80,22 @@ def get_vectorstore_path(domain: str) -> str:
     return os.path.join(DOMAINS_PATH, domain, "vectorstore")
 
 
+def _clean_old_reports(days: int = 7):
+    cutoff  = datetime.now() - timedelta(days=days)
+    cleaned = 0
+    for f in REPORTS_DIR.glob("*.docx"):
+        if datetime.fromtimestamp(f.stat().st_mtime) < cutoff:
+            f.unlink()
+            cleaned += 1
+    if cleaned:
+        print(f"🧹 Cleaned {cleaned} report(s) older than {days} days")
+
+
 # ─────────────────────────────────────────────────────────────────
 # APP INIT
 # ─────────────────────────────────────────────────────────────────
 
-app = FastAPI(title="Rane Assist", version="2.1")
+app = FastAPI(title="Rane Assist", version="2.2")
 
 app.add_middleware(
     CORSMiddleware,
@@ -90,9 +104,23 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# FIX 1: llama3.1:8b → llama3.2:3b  — fits in 8 GB, still good quality
 embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-llm        = OllamaLLM(model="llama3.2:3b", temperature=0.2)
+llm        = OllamaLLM(
+    model=CHAT_MODEL,
+    base_url=OLLAMA_HOST,
+    temperature=0.2,
+)
+
+
+@app.on_event("startup")
+async def startup_event():
+    _clean_old_reports(days=7)
+    report_count = len(list(REPORTS_DIR.glob("*.docx")))
+    print(f"\n✅ Rane Assist v2.2 started")
+    print(f"   Model:      {CHAT_MODEL}")
+    print(f"   Ollama:     {OLLAMA_HOST}")
+    print(f"   Reports:    {REPORTS_DIR.resolve()}  ({report_count} saved)")
+    print(f"   Frontend:   http://localhost:{os.getenv('PORT', 8000)}\n")
 
 
 def load_vectorstore(domain: str = "cybersecurity") -> FAISS:
@@ -146,10 +174,12 @@ class HaraRequest(BaseModel):
     product_description: str
     domain:              str = "functional_safety"
 
+
 class SafetyPlanRequest(BaseModel):
     product_name:        str
     product_description: str
     domain:              str = "functional_safety"
+
 
 # ─────────────────────────────────────────────────────────────────
 # STATUS
@@ -162,13 +192,16 @@ def status():
         d for d in os.listdir(DOMAINS_PATH)
         if os.path.isdir(os.path.join(DOMAINS_PATH, d))
     ] if os.path.exists(DOMAINS_PATH) else []
+    report_count = len(list(REPORTS_DIR.glob("*.docx")))
     return {
         "status":            f"{config['assistant_name']} API running",
-        "version":           "2.1",
-        "model":             "llama3.2:3b",
+        "version":           "2.2",
+        "model":             CHAT_MODEL,
+        "ollama_host":       OLLAMA_HOST,
         "company":           config["company"],
         "available_domains": domains,
         "categories":        config["categories"],
+        "saved_reports":     report_count,
     }
 
 
@@ -178,7 +211,6 @@ def status():
 
 @app.post("/tools/chat")
 def chat(req: ChatRequest):
-    """RAG-grounded Q&A over domain documents."""
     from chain import load_qa_chain, get_grounding_flag
     chain, retriever, config = load_qa_chain(domain=req.domain)
     grounding = get_grounding_flag(retriever, req.question)
@@ -200,13 +232,10 @@ def query_rag_store(req: QueryRequest):
     config        = load_config()
     vectorstore   = load_vectorstore(req.domain)
     search_kwargs = {"k": req.k}
-
     if req.category and req.category in config["categories"]:
         search_kwargs["filter"] = {"category": req.category}
-
     docs              = vectorstore.similarity_search(req.query, **search_kwargs)
     grounded, sources = get_grounding(docs)
-
     return {
         "query":    req.query,
         "domain":   req.domain,
@@ -236,55 +265,39 @@ def ingest_document(req: IngestRequest):
             "error":     f"Category '{req.category}' not in config.json.",
             "available": list(config["categories"].keys()),
         }
-
     vs_path     = get_vectorstore_path(req.domain)
     vectorstore = FAISS.load_local(
         vs_path, embeddings, allow_dangerous_deserialization=True
     )
-
     req.metadata["category"]             = req.category
     req.metadata["category_description"] = config["categories"][req.category]
     req.metadata["domain"]               = req.domain
-
     doc = Document(page_content=req.text, metadata=req.metadata)
     vectorstore.add_documents([doc])
     vectorstore.save_local(vs_path)
-
-    return {
-        "result": f"Document ingested under '{req.category}' in domain '{req.domain}'."
-    }
+    return {"result": f"Document ingested under '{req.category}' in domain '{req.domain}'."}
 
 
 # ─────────────────────────────────────────────────────────────────
-# SSE HELPER
+# SSE HELPER  (shared by TARA, HARA, Safety Plan)
 # ─────────────────────────────────────────────────────────────────
 
 def _make_sse_response(
     product_name: str,
     product_description: str,
     domain: str,
-    report_type: str,   # "TARA" or "HARA"
-    runner,             # run_tara or run_hara callable
+    report_type: str,
+    runner,
 ) -> StreamingResponse:
     """
-    Shared SSE factory for TARA and HARA.
-
-    Flow:
-      1. Spawn runner in a thread executor (keeps async event loop unblocked).
-      2. progress_callback pushes JSON events into asyncio.Queue.
-      3. event_generator() yields SSE frames until done=True.
-      4. On completion, docx bytes stored under a UUID token.
-      5. Final SSE event carries the token — frontend calls /download/{token}.
-
-    FIX: asyncio.get_running_loop() replaces deprecated get_event_loop().
-         This is required on Python 3.10+ and inside an async FastAPI handler.
+    Shared SSE factory for TARA, HARA, and Safety Plan.
+    On completion: saves .docx to REPORTS_DIR, maps UUID token → filename.
+    Frontend calls /download/{token} to fetch the file.
     """
-    # FIX 2: get_running_loop() is correct inside an async context (Python 3.10+)
     loop: asyncio.AbstractEventLoop = asyncio.get_running_loop()
     queue: asyncio.Queue = asyncio.Queue()
 
     def progress_callback(step: int, label: str, total: int):
-        """Called from the worker thread — must use thread-safe queue put."""
         loop.call_soon_threadsafe(
             queue.put_nowait,
             {"step": step, "label": label, "total": total, "done": False},
@@ -306,10 +319,14 @@ def _make_sse_response(
                 f"{report_type}_{product_name.replace(' ', '_')}"
                 f"_{datetime.today().date()}.docx"
             )
-            _report_store[token] = docx_bytes
+            filepath = REPORTS_DIR / filename
+            filepath.write_bytes(docx_bytes)
+            _token_map[token] = filename
+            print(f"💾 Saved: {filepath}")
             await queue.put({"done": True, "token": token, "filename": filename})
 
         except Exception as e:
+            print(f"❌ Generation failed: {e}")
             await queue.put({"done": True, "error": str(e)})
 
     asyncio.create_task(run_in_thread())
@@ -330,16 +347,6 @@ def _make_sse_response(
 
 @app.post("/tools/run_tara_stream")
 async def run_tara_stream(req: TaraRequest):
-    """
-    Stream TARA generation progress via Server-Sent Events.
-
-    Frontend usage:
-        const res = await fetch('/tools/run_tara_stream', {method:'POST', ...});
-        const reader = res.body.getReader();
-        // parse each 'data: {...}' line
-        // on done=true  →  fetch /download/{token}?filename={filename}
-        // on error key  →  show error message
-    """
     return _make_sse_response(
         product_name=req.product_name,
         product_description=req.product_description,
@@ -355,10 +362,6 @@ async def run_tara_stream(req: TaraRequest):
 
 @app.post("/tools/run_hara_stream")
 async def run_hara_stream(req: HaraRequest):
-    """
-    Stream HARA generation progress via Server-Sent Events.
-    Same SSE pattern as run_tara_stream.
-    """
     return _make_sse_response(
         product_name=req.product_name,
         product_description=req.product_description,
@@ -369,43 +372,14 @@ async def run_hara_stream(req: HaraRequest):
 
 
 # ─────────────────────────────────────────────────────────────────
-# DOWNLOAD
+# SAFETY PLAN — SSE STREAM
 # ─────────────────────────────────────────────────────────────────
-
-@app.get("/download/{token}")
-def download_report(token: str, filename: str = "report.docx"):
-    """
-    One-time download endpoint. Token is removed after first fetch.
-    FIX: Returns clean 404 JSON instead of crashing on re-use or missing token.
-    """
-    if token not in _report_store:
-        raise HTTPException(
-            status_code=404,
-            detail={
-                "error":  "Report not found.",
-                "reason": "This token has already been used or has expired. "
-                          "Generate the report again to get a new download link.",
-            },
-        )
-    docx_bytes = _report_store.pop(token)
-    return Response(
-        content=docx_bytes,
-        media_type=(
-            "application/vnd.openxmlformats-officedocument"
-            ".wordprocessingml.document"
-        ),
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            # Allow re-download from browser cache within the session
-            "Cache-Control": "no-store",
-        },
-    )
 
 @app.post("/tools/fill_safety_plan_stream")
 async def fill_safety_plan_stream(req: SafetyPlanRequest):
     """
     Stream Safety Plan template filling progress via SSE.
-    Number of steps = number of <placeholder> tags found in template.
+    Number of steps = number of <placeholder> tags found in the template.
     """
     return _make_sse_response(
         product_name=req.product_name,
@@ -417,33 +391,66 @@ async def fill_safety_plan_stream(req: SafetyPlanRequest):
 
 
 # ─────────────────────────────────────────────────────────────────
+# DOWNLOAD
+# ─────────────────────────────────────────────────────────────────
+
+@app.get("/download/{token}")
+def download_report(token: str, filename: str = "report.docx"):
+    """
+    One-time download by token. Token invalidated after first use.
+    File stays on disk — generate again to get a new token.
+    """
+    if token not in _token_map:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "error":  "Token not found or already used.",
+                "reason": "Generate the report again to get a new download link.",
+            },
+        )
+    stored_filename = _token_map.pop(token)
+    filepath        = REPORTS_DIR / stored_filename
+    if not filepath.exists():
+        raise HTTPException(
+            status_code=404,
+            detail={"error": "File missing on disk. Generate it again."},
+        )
+    return FileResponse(
+        path=str(filepath),
+        media_type=(
+            "application/vnd.openxmlformats-officedocument"
+            ".wordprocessingml.document"
+        ),
+        filename=stored_filename,
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+# ─────────────────────────────────────────────────────────────────
 # STATIC FRONTEND
 # ─────────────────────────────────────────────────────────────────
-# FIX 3: Explicit GET / route added so index.html is always served
-# even if the StaticFiles mount has ordering/path issues.
 #
-# Folder structure required:
+# Folder structure:
 #   project_root/
 #   ├── mcp_server.py
 #   ├── static/
-#   │   └── index.html   ← copy index.html here
+#   │   ├── index.html          ← main app
+#   │   └── safety_plan.html    ← safety plan page
+#   ├── templates/
+#   │   └── RSSL_SafetyPlan_Template.docx
 #   └── domains/
-#       ├── cybersecurity/
-#       └── functional_safety/
 
-STATIC_DIR   = "static"
-INDEX_HTML   = os.path.join(STATIC_DIR, "index.html")
+INDEX_HTML       = os.path.join(STATIC_DIR, "index.html")
+SAFETY_PLAN_HTML = os.path.join(STATIC_DIR, "safety_plan.html")
 
 
 @app.get("/")
 def serve_index():
-    """Serve the frontend. Always returns index.html from static/."""
     if not os.path.exists(INDEX_HTML):
         return Response(
             content=(
                 "<h2>Frontend not found</h2>"
-                "<p>Place <code>index.html</code> inside a <code>static/</code> "
-                "folder next to <code>mcp_server.py</code>.</p>"
+                "<p>Place <code>index.html</code> in the <code>static/</code> folder.</p>"
             ),
             media_type="text/html",
             status_code=404,
@@ -451,6 +458,19 @@ def serve_index():
     return FileResponse(INDEX_HTML)
 
 
+@app.get("/safety-plan")
+def serve_safety_plan():
+    if not os.path.exists(SAFETY_PLAN_HTML):
+        return Response(
+            content=(
+                "<h2>Safety Plan page not found</h2>"
+                "<p>Place <code>safety_plan.html</code> in the <code>static/</code> folder.</p>"
+            ),
+            media_type="text/html",
+            status_code=404,
+        )
+    return FileResponse(SAFETY_PLAN_HTML)
+
+
 if os.path.exists(STATIC_DIR):
-    # Mount last — catches /static/... paths for any future JS/CSS assets
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

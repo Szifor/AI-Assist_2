@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Rane Assist</title>
+<title>AutoAssist</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
 <style>
   /* ── TOKENS ─────────────────────────────────────────────── */
@@ -594,8 +594,8 @@
 
   <!-- TOPBAR -->
   <div id="topbar">
-    <div class="logo">RANE ASSIST</div>
-    <div class="company">RANE STEERING SYSTEMS · AUTOMOTIVE COMPLIANCE AI</div>
+    <div class="logo">AUTOASSIST</div>
+    <div class="company">COMPLIANCE AI</div>
     <div id="status-badge">CONNECTING</div>
   </div>
 
@@ -612,6 +612,11 @@
       </div>
       <div class="nav-item" data-panel="hara">
         <span class="nav-icon">🛡️</span> HARA Generator
+      </div>
+
+      <div class="nav-section-label" style="margin-top:12px;">Documents</div>
+      <div class="nav-item" onclick="window.location.href='/safety-plan'">
+        <span class="nav-icon">📄</span> Safety Plan
       </div>
 
       <div id="sidebar-footer">
@@ -635,8 +640,8 @@
           <div class="msg assistant">
             <div class="msg-avatar">RA</div>
             <div class="msg-body">
-              <div class="msg-role">RANE ASSIST</div>
-              <div class="msg-content">Hello. I'm Rane Assist — your automotive compliance AI. I can answer questions about ISO/SAE 21434, ISO 26262, UNECE R155, TARA methodology, HARA, ASIL levels, and more.
+              <div class="msg-role">AUTOASSIST</div>
+              <div class="msg-content">Hello. I'm AutoAssist — your automotive compliance AI. I can answer questions about ISO/SAE 21434, ISO 26262, UNECE R155, TARA methodology, HARA, ASIL levels, and more.
 
 Select a domain from the dropdown below and ask your question.</div>
             </div>
@@ -782,7 +787,7 @@ Select a domain from the dropdown below and ask your question.</div>
 const API = '';  // same origin — FastAPI serves this file
 
 // ── NAV ──────────────────────────────────────────────────────────
-document.querySelectorAll('.nav-item').forEach(item => {
+document.querySelectorAll('.nav-item[data-panel]').forEach(item => {
   item.addEventListener('click', () => {
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -834,7 +839,7 @@ function appendMsg(role, content, meta = {}) {
   const div = document.createElement('div');
   div.className = `msg ${role}`;
   const avatar  = role === 'user' ? 'YOU' : 'RA';
-  const roleStr = role === 'user' ? 'YOU' : 'RANE ASSIST';
+  const roleStr = role === 'user' ? 'YOU' : 'AUTOASSIST';
   let metaHtml  = '';
   if (meta.sources && meta.sources.length) {
     metaHtml += `<span>📄 ${meta.sources.join(' · ')}</span>`;
@@ -863,7 +868,7 @@ function appendTyping() {
   div.innerHTML = `
     <div class="msg-avatar">RA</div>
     <div class="msg-body">
-      <div class="msg-role">RANE ASSIST</div>
+      <div class="msg-role">AUTOASSIST</div>
       <div class="typing"><span></span><span></span><span></span></div>
     </div>`;
   chatMessages.appendChild(div);
