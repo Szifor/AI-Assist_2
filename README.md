@@ -1,27 +1,20 @@
-AutoAssist — Automotive Compliance AI
+# AutoAssist — Automotive Compliance AI
 
+> ISO/SAE 21434 · ISO 26262 · UNECE R155 — fully local, zero data leaves your machine.
 
+---
 
-
-ISO/SAE 21434 · ISO 26262 · UNECE R155 — fully local, zero data leaves your machine.
-
-
-
-
-
-What is AutoAssist?
-
+## What is AutoAssist?
 
 AutoAssist is a local AI assistant for automotive functional safety and cybersecurity compliance. It generates full TARA and HARA reports and answers standards questions via RAG — all running on your machine via Ollama. Multi-user, with individual engineer accounts.
 
-
 Built for Tier-1 automotive suppliers working with ISO/SAE 21434 (cybersecurity) and ISO 26262 (functional safety).
 
+---
 
+## Architecture
 
-Architecture
-
-
+```
 Browser (index.html / login.html)
         │ HTTP + SSE
 FastAPI Backend (mcp_server.py)
@@ -40,208 +33,89 @@ FastAPI Backend (mcp_server.py)
 
 All LLM calls → Ollama (llama3.2:3b / llama3.1:8b)
 Embeddings    → HuggingFace all-MiniLM-L6-v2 (local)
+```
 
+---
 
+## Features
 
+### Authentication
 
-Features
+- Individual engineer accounts — username, full name, bcrypt-hashed password
+- JWT-secured sessions
+- Two roles: `engineer` (use the tools) and `admin` (also sees all users' job history)
+- Managed via `setup_users.py` — no external identity provider required
 
-
-Authentication
-
-
-Individual engineer accounts — username, full name, bcrypt-hashed password
-JWT-secured sessions
-Two roles: engineer (use the tools) and admin (also sees all users' job history)
-Managed via setup_users.py — no external identity provider required
-
-
-TARA Generator — ISO/SAE 21434
-
+### TARA Generator — ISO/SAE 21434
 
 Full 12-section Threat Analysis and Risk Assessment report as a .docx:
 
+| Section | Clause |
+|---------|--------|
+| Item Definition | 9.3 |
+| Asset Register | 15.3 |
+| Threat Catalog | 15.4 |
+| Impact Rating (SFOP) | 15.5 |
+| Attack Path Analysis | 15.6 |
+| Attack Feasibility Rating | 15.7 |
+| Risk Value Determination | 15.8 |
+| Risk Treatment Decisions | 15.9 |
+| Security Controls | 10 |
+| Cybersecurity Goals | 9.4 |
+| Cybersecurity Concept | 9.5 |
+| Residual Risk & Sign-Off | Appendix |
 
-
-
-Section
-Clause
-
-
-
-
-Item Definition
-9.3
-
-
-Asset Register
-15.3
-
-
-Threat Catalog
-15.4
-
-
-Impact Rating (SFOP)
-15.5
-
-
-Attack Path Analysis
-15.6
-
-
-Attack Feasibility Rating
-15.7
-
-
-Risk Value Determination
-15.8
-
-
-Risk Treatment Decisions
-15.9
-
-
-Security Controls
-10
-
-
-Cybersecurity Goals
-9.4
-
-
-Cybersecurity Concept
-9.5
-
-
-Residual Risk & Sign-Off
-Appendix
-
-
-
-
-HARA Generator — ISO 26262
-
+### HARA Generator — ISO 26262
 
 Full 8-section Hazard Analysis and Risk Assessment report as a .docx:
 
-
-
-
-Section
-Clause
-
-
-
-
-Item Definition
-8.3
-
-
-Hazard Identification
-8.4
-
-
-Operational Situations
-8.4
-
-
-Hazard Classification (S/E/C)
-8.5
-
-
-ASIL Determination
-8.5
-
-
-Safety Goals
-8.6
-
-
-Functional Safety Concept
-8.7
-
-
-Safe States, FTTI & Sign-Off
-Appendix
-
-
-
-
-RAG Chat
-
-
-Domain-aware Q&A over ingested documents
-Supports PDF, DOCX, XLSX ingestion
-Two domains: cybersecurity and functional_safety
-Grounded responses with source citations
-Falls back to verified facts.json if retrieval is weak
-Chat history persists server-side per user, per domain (SQLite)
-
-
-Job Audit Log
-
-
-Every TARA / HARA run logged — who, when, status, output filename
-Engineers see their own history; admins see everyone's
-
-Tech Stack
-
-
-
-
-Layer
-Technology
-
-
-
-
-LLM
-Ollama (llama3.2:3b dev / llama3.1:8b production)
-
-
-Embeddings
-HuggingFace all-MiniLM-L6-v2 (local)
-
-
-Vector Store
-FAISS (local flat file)
-
-
-RAG Framework
-LangChain v1 (LCEL)
-
-
-Backend
-FastAPI + Uvicorn
-
-
-Frontend
-HTML / CSS / JS (single file, no framework)
-
-
-Auth
-python-jose + passlib (bcrypt) — JWT tokens, password hashing
-
-
-Database
-SQLite — users, chat history, job audit log
-
-
-Document Generation
-python-docx
-
-
-Config
-python-dotenv (.env)
-
-
-
-
-
-Project Structure
-
-
+| Section | Clause |
+|---------|--------|
+| Item Definition | 8.3 |
+| Hazard Identification | 8.4 |
+| Operational Situations | 8.4 |
+| Hazard Classification (S/E/C) | 8.5 |
+| ASIL Determination | 8.5 |
+| Safety Goals | 8.6 |
+| Functional Safety Concept | 8.7 |
+| Safe States, FTTI & Sign-Off | Appendix |
+
+### RAG Chat
+
+- Domain-aware Q&A over ingested documents
+- Supports PDF, DOCX, XLSX ingestion
+- Two domains: `cybersecurity` and `functional_safety`
+- Grounded responses with source citations
+- Falls back to verified `facts.json` if retrieval is weak
+- Chat history persists server-side per user, per domain (SQLite)
+
+### Job Audit Log
+
+- Every TARA / HARA run logged — who, when, status, output filename
+- Engineers see their own history; admins see everyone's
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| LLM | Ollama (llama3.2:3b dev / llama3.1:8b production) |
+| Embeddings | HuggingFace all-MiniLM-L6-v2 (local) |
+| Vector Store | FAISS (local flat file) |
+| RAG Framework | LangChain v1 (LCEL) |
+| Backend | FastAPI + Uvicorn |
+| Frontend | HTML / CSS / JS (single file, no framework) |
+| Auth | python-jose + passlib (bcrypt) — JWT tokens, password hashing |
+| Database | SQLite — users, chat history, job audit log |
+| Document Generation | python-docx |
+| Config | python-dotenv (.env) |
+
+---
+
+## Project Structure
+
+```
 project_root/
 ├── mcp_server.py            # FastAPI backend — all endpoints, auth + SSE streaming
 ├── auth.py                  # JWT auth, SQLite users/chat/jobs
@@ -266,24 +140,20 @@ project_root/
         ├── docs/
         ├── vectorstore/
         └── facts.json
+```
 
+---
 
+## Running Locally
 
+### Prerequisites
+- Python 3.11 (Python 3.14 is not recommended — LangChain's Pydantic V1 compatibility layer is broken on it)
+- [Ollama](https://ollama.com) installed and running
+- llama3.2:3b pulled: `ollama pull llama3.2:3b`
 
-Running Locally
+### Setup
 
-
-Prerequisites
-
-
-Python 3.11 (Python 3.14 is not recommended — LangChain's Pydantic V1 compatibility layer is broken on it)
-Ollama installed and running
-llama3.2:3b pulled: ollama pull llama3.2:3b
-
-
-Setup
-
-
+```bash
 git clone https://github.com/Szifor/AI-Assist_2
 cd AI-Assist_2
 
@@ -292,48 +162,41 @@ venv\Scripts\activate          # Windows
 source venv/bin/activate       # Mac/Linux
 
 pip install -r requirements.txt
+```
 
+### Ingest documents
 
+Place PDFs into `domains/cybersecurity/docs/` and/or `domains/functional_safety/docs/`, then:
 
-Ingest documents
-
-
-Place PDFs into domains/cybersecurity/docs/ and/or domains/functional_safety/docs/, then:
-
-
+```bash
 python ingest.py --all
+```
 
+### Create the first admin account
 
-
-Create the first admin account
-
-
+```bash
 python setup_users.py
+```
 
+Manage users later: `setup_users.py add`, `list`, `delete <username>`, `password <username>`
 
-Manage users later: setup_users.py add, list, delete <username>, password <username>
+### Start
 
-
-Start
-
-
+```bash
 uvicorn mcp_server:app --host 0.0.0.0 --port 8000 --reload
+```
 
+Or double-click `start_rane_assist.bat` on Windows.
 
+Open `http://localhost:8000` — you'll be redirected to the login page if not authenticated.
 
-Or double-click start_rane_assist.bat on Windows.
+---
 
+## Configuration
 
-Open http://localhost:8000 — you'll be redirected to the login page if not authenticated.
+All environment config lives in `.env`:
 
-
-
-Configuration
-
-
-All environment config lives in .env:
-
-
+```env
 OLLAMA_HOST=http://localhost:11434
 CHAT_MODEL=llama3.2:3b
 TARA_MODEL=llama3.2:3b
@@ -347,145 +210,47 @@ STATIC_DIR=static
 DB_PATH=autoassist.db
 JWT_SECRET=<generate with: python -c "import secrets; print(secrets.token_hex(32))">
 TOKEN_EXPIRE_HOURS=8
-
-
-
-To deploy on a server, only change OLLAMA_HOST, model names, and JWT_SECRET. No code changes needed.
-
-
-
-API Endpoints
-
-
-
-
-Method
-Endpoint
-Description
-
-
-
-
-GET
-/
-Serves frontend (requires auth)
-
-
-GET
-/login
-Serves login page
-
-
-POST
-/auth/login
-Authenticate, returns JWT
-
-
-GET
-/auth/me
-Current user info
-
-
-POST
-/auth/chat/save
-Persist a chat message
-
-
-GET
-/auth/chat/history
-Retrieve chat history for a domain
-
-
-DELETE
-/auth/chat/history
-Clear chat history for a domain
-
-
-GET
-/auth/jobs
-Job audit log (own jobs, or all jobs if admin)
-
-
-GET
-/api/status
-API health + loaded domains
-
-
-POST
-/tools/chat
-RAG Q&A (requires auth)
-
-
-POST
-/tools/query_rag_store
-Raw vector search (requires auth)
-
-
-POST
-/tools/ingest_document
-Runtime document ingestion (requires auth)
-
-
-POST
-/tools/run_tara_stream
-TARA generation (SSE, requires auth)
-
-
-POST
-/tools/run_hara_stream
-HARA generation (SSE, requires auth)
-
-
-GET
-/download/{token}
-Download generated .docx (one-time token)
-
-
-
-
-
-Standards Reference
-
-
-
-
-Standard
-Scope
-Used In
-
-
-
-
-ISO/SAE 21434:2021
-Automotive cybersecurity engineering
-TARA, Chat
-
-
-UNECE R155:2021
-Cyber Security Management System
-TARA
-
-
-ENISA Smart Cars:2019
-Threat taxonomy, attack scenarios
-TARA
-
-
-ISO 26262:2018
-Functional safety for road vehicles
-HARA, Chat
-
-
-ISO 21448:2022 (SOTIF)
-Safety of intended functionality
-HARA
-
-
-
-
-
-About
-
-
-Built by V Shrinaath — CSE student at VIT Chennai.
+```
+
+To deploy on a server, only change `OLLAMA_HOST`, model names, and `JWT_SECRET`. No code changes needed.
+
+---
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/` | Serves frontend (requires auth) |
+| GET | `/login` | Serves login page |
+| POST | `/auth/login` | Authenticate, returns JWT |
+| GET | `/auth/me` | Current user info |
+| POST | `/auth/chat/save` | Persist a chat message |
+| GET | `/auth/chat/history` | Retrieve chat history for a domain |
+| DELETE | `/auth/chat/history` | Clear chat history for a domain |
+| GET | `/auth/jobs` | Job audit log (own jobs, or all jobs if admin) |
+| GET | `/api/status` | API health + loaded domains |
+| POST | `/tools/chat` | RAG Q&A (requires auth) |
+| POST | `/tools/query_rag_store` | Raw vector search (requires auth) |
+| POST | `/tools/ingest_document` | Runtime document ingestion (requires auth) |
+| POST | `/tools/run_tara_stream` | TARA generation (SSE, requires auth) |
+| POST | `/tools/run_hara_stream` | HARA generation (SSE, requires auth) |
+| GET | `/download/{token}` | Download generated .docx (one-time token) |
+
+---
+
+## Standards Reference
+
+| Standard | Scope | Used In |
+|----------|-------|---------|
+| ISO/SAE 21434:2021 | Automotive cybersecurity engineering | TARA, Chat |
+| UNECE R155:2021 | Cyber Security Management System | TARA |
+| ENISA Smart Cars:2019 | Threat taxonomy, attack scenarios | TARA |
+| ISO 26262:2018 | Functional safety for road vehicles | HARA, Chat |
+| ISO 21448:2022 (SOTIF) | Safety of intended functionality | HARA |
+
+---
+
+## About
+
+Built by **V Shrinaath** — CSE student at VIT Chennai.
 Internship project at an automotive Tier-1 supplier.
