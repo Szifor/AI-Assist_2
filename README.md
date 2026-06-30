@@ -212,8 +212,6 @@ JWT_SECRET=<generate with: python -c "import secrets; print(secrets.token_hex(32
 TOKEN_EXPIRE_HOURS=8
 ```
 
-To deploy on a server, only change `OLLAMA_HOST`, model names, and `JWT_SECRET`. No code changes needed.
-
 ---
 
 ## API Endpoints
