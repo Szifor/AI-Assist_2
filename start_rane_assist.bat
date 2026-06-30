@@ -5,10 +5,10 @@ color 0A
 echo  AutoAssist — Starting...
 
 :: ── Check project folder exists ──────────────────────────────────
-cd /d "D:\Rane projects\Rane assist"
+cd /d "D:\Rane projects\Rane assist - Copy"
 if errorlevel 1 (
     echo  ERROR: Project folder not found.
-    echo  Expected: D:\Rane projects\Rane assist
+    echo  Expected: D:\Rane projects\Rane assist - Copy
     pause
     exit /b 1
 )
@@ -54,7 +54,7 @@ start /b cmd /c "timeout /t 3 /nobreak >nul && start http://localhost:8000"
 
 :: ── Start server ─────────────────────────────────────────────────
 echo.
-echo  Starting Rane Assist on http://localhost:8000
+echo  Starting AutoAssist on http://localhost:8000
 echo  Press Ctrl+C to stop.
 echo  ─────────────────────────────────────────────
 echo.

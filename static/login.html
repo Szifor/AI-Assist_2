@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sign In — AutoAssist</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-0:       #0d0f12;
+    --bg-1:       #13171d;
+    --bg-2:       #1a1f28;
+    --bg-3:       #222834;
+    --border:     #2a3040;
+    --border-hi:  #3a4558;
+    --amber:      #f0a500;
+    --amber-dim:  #c07c00;
+    --amber-glow: rgba(240,165,0,0.12);
+    --text-0:     #e8edf5;
+    --text-1:     #9aaabb;
+    --text-2:     #5a6a7e;
+    --green:      #3dd68c;
+    --red:        #f0614f;
+    --font-sans:  'IBM Plex Sans', sans-serif;
+    --font-mono:  'IBM Plex Mono', monospace;
+    --radius:     6px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg-0);
+    color: var(--text-0);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── TOPBAR ──────────────────────────────────────────────── */
+  #topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 24px;
+    height: 52px;
+    background: var(--bg-1);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--amber);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo::before {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .topbar-sub {
+    font-size: 11px;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+    border-left: 1px solid var(--border);
+    padding-left: 16px;
+  }
+
+  /* ── PAGE LAYOUT ─────────────────────────────────────────── */
+  #page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 52px);
+    padding: 24px;
+  }
+
+  /* ── LOGIN CARD ──────────────────────────────────────────── */
+  #login-card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 36px 40px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  }
+
+  .card-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--text-1);
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── FORM FIELDS ─────────────────────────────────────────── */
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .field label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-1);
+    letter-spacing: 0.02em;
+  }
+  .field input {
+    background: var(--bg-0);
+    border: 1px solid var(--border);
+    color: var(--text-0);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    width: 100%;
+  }
+  .field input:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 2px var(--amber-glow);
+  }
+  .field input::placeholder { color: var(--text-2); }
+
+  /* ── BUTTON ──────────────────────────────────────────────── */
+  #login-btn {
+    width: 100%;
+    padding: 11px;
+    margin-top: 8px;
+    background: var(--amber);
+    color: #0d0f12;
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  #login-btn:hover:not(:disabled) { background: #ffc020; }
+  #login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── ERROR ───────────────────────────────────────────────── */
+  #error-msg {
+    display: none;
+    margin-top: 14px;
+    padding: 10px 14px;
+    background: rgba(240,97,79,0.08);
+    border: 1px solid var(--red);
+    border-radius: var(--radius);
+    color: var(--red);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  /* ── FOOTER ──────────────────────────────────────────────── */
+  .footer-note {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-2);
+    letter-spacing: 0.06em;
+    text-align: center;
+    line-height: 2;
+  }
+  .footer-note .highlight { color: var(--amber); }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="logo">AUTOASSIST</div>
+  <div class="topbar-sub">COMPLIANCE AI</div>
+</div>
+
+<div id="page">
+  <div id="login-card">
+
+    <div class="card-title">Sign In</div>
+
+    <div class="field">
+      <label>Username</label>
+      <input type="text" id="username"
+             placeholder="Enter your username"
+             autocomplete="username"
+             autofocus />
+    </div>
+
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="password"
+             placeholder="Enter your password"
+             autocomplete="current-password" />
+    </div>
+
+    <button id="login-btn" onclick="doLogin()">Sign In →</button>
+
+    <div id="error-msg"></div>
+
+    <div class="footer-note">
+      AUTOMOTIVE COMPLIANCE AI · INTERNAL USE ONLY<br/>
+      <span class="highlight">LOCAL · PRIVATE · ZERO DATA LEAKAGE</span><br/>
+      ISO 21434 · ISO 26262 · UNECE R155
+    </div>
+
+  </div>
+</div>
+
+<script>
+// If already logged in with a valid-looking token, go straight to app
+const existing = localStorage.getItem('aa_token');
+if (existing) {
+  // Quick validation — try /auth/me, redirect if OK
+  fetch('/auth/me', {
+    headers: { 'Authorization': 'Bearer ' + existing }
+  }).then(r => {
+    if (r.ok) window.location.href = '/';
+    else {
+      localStorage.removeItem('aa_token');
+      localStorage.removeItem('aa_user');
+    }
+  }).catch(() => {});
+}
+
+// Enter on username → focus password
+document.getElementById('username').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('password').focus();
+});
+
+// Enter on password → submit
+document.getElementById('password').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+
+async function doLogin() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const btn      = document.getElementById('login-btn');
+  const errEl    = document.getElementById('error-msg');
+
+  if (!username || !password) {
+    showError('Please enter your username and password.');
+    return;
+  }
+
+  btn.disabled    = true;
+  btn.textContent = 'Signing in...';
+  errEl.style.display = 'none';
+
+  try {
+    const res = await fetch('/auth/login', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ username, password }),
+    });
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      showError(data.detail || 'Login failed. Please try again.');
+      return;
+    }
+
+    const data = await res.json();
+    localStorage.setItem('aa_token', data.access_token);
+    localStorage.setItem('aa_user',  JSON.stringify(data.user));
+
+    // Redirect to app
+    window.location.href = '/';
+
+  } catch (e) {
+    showError('Server not reachable. Make sure the server is running on port 8000.');
+  } finally {
+    btn.disabled    = false;
+    btn.textContent = 'Sign In →';
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent   = msg;
+  el.style.display = 'block';
+}
+</script>
+</body>
+</html>
